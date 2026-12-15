@@ -1,0 +1,29 @@
+workflows:
+  android-debug-apk:
+    name: Android debug APK
+    max_build_duration: 30
+    instance_type: mac_mini_m2
+    environment:
+      flutter: stable
+    scripts:
+      - name: Generate Android platform files (keeps our lib/ and pubspec)
+        script: |
+          if [ ! -d android ]; then
+            mkdir -p /tmp/keep
+            cp -r lib /tmp/keep/lib
+            cp pubspec.yaml /tmp/keep/pubspec.yaml
+            flutter create . --platforms=android --org com.santosh --project-name pdf_reader
+            rm -rf lib
+            cp -r /tmp/keep/lib lib
+            cp /tmp/keep/pubspec.yaml pubspec.yaml
+          fi
+          # the default counter-app test references a MyApp class that does not exist here
+          rm -rf test
+      - name: Get packages
+        script: flutter pub get
+      - name: Analyze (errors fail the build; style/deprecation notes do not)
+        script: flutter analyze --no-fatal-infos --no-fatal-warnings
+      - name: Build debug APK (installable without a signing key)
+        script: flutter build apk --debug
+    artifacts:
+      - build/**/outputs/**/*.apk
